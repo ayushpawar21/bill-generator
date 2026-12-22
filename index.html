@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Broadband Invoice Generator</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#e9edf2;color:#222}
+  .app{display:flex;gap:16px;padding:16px;align-items:flex-start}
+  .panel{width:430px;flex:none;background:#fff;border-radius:8px;padding:14px;box-shadow:0 1px 4px #0003;max-height:calc(100vh - 32px);overflow:auto;position:sticky;top:16px}
+  .panel h2{margin:0 0 8px;font-size:16px}
+  .panel h3{margin:14px 0 6px;font-size:13px;color:#0b4f8a;border-bottom:1px solid #ddd;padding-bottom:3px}
+  .row{display:flex;gap:8px;margin-bottom:6px}
+  .row>label{flex:1;font-size:11px;color:#555;display:flex;flex-direction:column;gap:2px}
+  input,select,textarea{font:inherit;font-size:13px;padding:5px 6px;border:1px solid #bbb;border-radius:4px;width:100%}
+  textarea{resize:vertical;min-height:44px}
+  button{font:inherit;font-size:13px;padding:7px 12px;border:0;border-radius:4px;background:#0b4f8a;color:#fff;cursor:pointer}
+  button.sec{background:#6b7785}
+  button.red{background:#c0392b}
+  .items .it{display:grid;grid-template-columns:1fr 60px 42px 74px 64px 26px;gap:4px;margin-bottom:4px}
+  .items .hd{font-size:10px;color:#666}
+  .hist div{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:4px 0;border-bottom:1px dotted #ccc}
+  .stage{flex:1;overflow:auto;display:flex;justify-content:center}
+
+  /* ---------- Invoice sheet ---------- */
+  #sheet{background:#fff;box-shadow:0 1px 6px #0004}
+  #sheet.land{width:210mm;height:148mm}
+  #sheet.port{width:148mm;height:210mm}
+  .inv{width:100%;height:100%;padding:5mm;font-size:8.5pt;line-height:1.25;color:#000;font-family:Arial,Helvetica,sans-serif}
+  .box{border:1px solid #000;height:100%;display:flex;flex-direction:column}
+  .top{display:flex;justify-content:space-between;font-size:7.5pt;padding:1mm 2mm;border-bottom:1px solid #000}
+  .title{text-align:center;font-weight:bold;font-size:11pt;padding:.5mm 0;border-bottom:1px solid #000;letter-spacing:1px}
+  .co{text-align:center;padding:1mm 2mm;border-bottom:1px solid #000}
+  .co .n{font-size:13pt;font-weight:bold}
+  .co .s{font-size:7.5pt}
+  .two{display:flex;border-bottom:1px solid #000}
+  .two>div{flex:1;padding:1mm 2mm}
+  .two>div+div{border-left:1px solid #000}
+  table{border-collapse:collapse;width:100%}
+  .tb{flex:1;display:flex;flex-direction:column;border-bottom:1px solid #000}
+  .tb table{height:100%}
+  .tb th,.tb td{padding:.6mm 1.5mm;border-left:1px solid #000;text-align:left;vertical-align:top}
+  .tb th:first-child,.tb td:first-child{border-left:0}
+  .tb th{border-bottom:1px solid #000;font-size:8pt}
+  .tb td.r,.tb th.r{text-align:right}
+  .tb tr.fill td{height:100%}
+  .tb tr.tot td{border-top:1px solid #000;font-weight:bold;vertical-align:middle}
+  .tb td.lbl{text-align:right;font-style:italic}
+  .words{padding:1mm 2mm;border-bottom:1px solid #000}
+  .foot{display:flex}
+  .foot>div{flex:1;padding:1mm 2mm;font-size:7.5pt}
+  .foot>div+div{border-left:1px solid #000;text-align:right;display:flex;flex-direction:column;justify-content:space-between}
+  .tax{font-size:7.5pt;border-bottom:1px solid #000}
+  .tax th,.tax td{border:1px solid #000;border-top:0;border-right:0;padding:.3mm 1.5mm;text-align:right}
+  .tax th:first-child,.tax td:first-child{border-left:0;text-align:left}
+  .tax th{font-weight:bold}
+  .bot{text-align:center;font-size:7pt;padding:.5mm}
+  .plans{border-top:1px solid #000;padding:.8mm 2mm;background:#f3f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .plans .ad{text-align:center;font-size:7pt;font-weight:bold;color:#0b4f8a;margin-bottom:.6mm}
+  .plans .pl{display:flex;gap:1.5mm;justify-content:center;flex-wrap:wrap}
+  .pc{border:1px solid #0b4f8a;border-radius:1mm;padding:.3mm 2mm;text-align:center;font-size:6.5pt;line-height:1.15;min-width:24mm;background:#fff}
+  .pc b{display:block;font-size:8.5pt;color:#0b4f8a}
+  .pc span{display:block}
+  .pc i{display:block;font-style:normal;font-weight:bold}
+
+  @media print{
+    body{background:#fff}
+    .panel,#toast{display:none!important}
+    .app{padding:0;display:block}
+    .stage{display:block;overflow:visible}
+    #sheet{box-shadow:none;margin:0}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="panel">
+    <h2>Broadband Invoice Generator</h2>
+
+    <h3>Aapki Company (ISP)</h3>
+    <div class="row"><label>Company Name<input id="coName" value="Your Broadband Services"></label></div>
+    <div class="row"><label>Address<textarea id="coAddr">Shop No. 1, Main Road, City - 400001, State</textarea></label></div>
+    <div class="row">
+      <label>GSTIN<input id="coGstin" placeholder="27ABCDE1234F1Z5" maxlength="15"></label>
+      <label>Phone<input id="coPhone"></label>
+    </div>
+    <div class="row">
+      <label>State<input id="coState" value="Maharashtra"></label>
+      <label>Email<input id="coEmail"></label>
+    </div>
+    <div class="row">
+      <label>Bank / UPI (footer me)<input id="coBank" placeholder="UPI: name@bank | A/c ..."></label>
+    </div>
+    <div class="row">
+      <label>Seal / Stamp
+        <select id="sealStyle"><option value="img">Asli seal ki photo</option><option value="auto">Auto round seal</option><option value="none">Koi seal nahi</option></select>
+      </label>
+      <label>Asli seal ki photo (safed kagaz par stamp laga kar)<input type="file" id="sealFile" accept="image/*"></label>
+    </div>
+
+    <h3>Plans / Advertisement (bill ke neeche chhapega)</h3>
+    <div class="row">
+      <label>Plans strip dikhao
+        <select id="plansShow"><option value="yes">Haan</option><option value="no">Nahi</option></select>
+      </label>
+    </div>
+    <div class="row"><label>Tagline<input id="adLine" value="Fiber Broadband | Unlimited Data | Free Installation | 24x7 Support"></label></div>
+    <div class="row">
+      <label>Plans (ek line me ek plan: Naam | Speed | Price | Validity)
+        <textarea id="plansText" style="min-height:90px">Basic | 50 Mbps | 399 | Month
+Standard | 100 Mbps | 500 | Month
+Fast | 200 Mbps | 700 | Month
+Ultra | 300 Mbps | 999 | Month</textarea>
+      </label>
+    </div>
+
+    <h3>Invoice</h3>
+    <div class="row">
+      <label>Invoice No.<input id="invNo"></label>
+      <label>Date<input id="invDate" type="date"></label>
+    </div>
+    <div class="row">
+      <label>Billing From<input id="from" type="date"></label>
+      <label>Billing To<input id="to" type="date"></label>
+    </div>
+    <div class="row">
+      <label>Copy Type
+        <select id="copy">
+          <option>ORIGINAL FOR RECIPIENT</option>
+          <option>DUPLICATE FOR SUPPLIER</option>
+          <option>OFFICE COPY</option>
+        </select>
+      </label>
+      <label>Payment Mode
+        <select id="mode"><option>Cash</option><option>UPI</option><option>Card</option><option>Cheque</option><option>Bank Transfer</option><option>Unpaid / Credit</option></select>
+      </label>
+    </div>
+
+    <h3>Customer</h3>
+    <div class="row">
+      <label>Customer Name<input id="cName"></label>
+      <label>Customer ID / User ID<input id="cId"></label>
+    </div>
+    <div class="row"><label>Address<textarea id="cAddr"></textarea></label></div>
+    <div class="row">
+      <label>Mobile<input id="cPhone"></label>
+      <label>GSTIN (optional)<input id="cGstin" maxlength="15"></label>
+    </div>
+    <div class="row">
+      <label>State / Place of Supply<input id="cState" value="Maharashtra"></label>
+    </div>
+
+    <h3>Items</h3>
+    <div class="row"><label>Plan chuno (item 1 me lag jayega)<select id="planPick"></select></label></div>
+    <div class="items" id="items"></div>
+    <div class="row"><button class="sec" id="addItem" type="button">+ Item add karo</button></div>
+    <div class="row">
+      <label>Invoice Type<select id="taxMode"><option value="no">Non-Taxable (No GST)</option><option value="yes">Taxable (GST)</option></select></label>
+      <label>GST %<input id="gst" type="number" value="18" min="0" step="0.01"></label>
+      <label>Discount (₹)<input id="disc" type="number" value="0" min="0" step="0.01"></label>
+      <label>Previous Dues (₹)<input id="prev" type="number" value="0" min="0" step="0.01"></label>
+    </div>
+    <div class="row">
+      <label>Paper
+        <select id="orient"><option value="land">A5 Landscape (half A4)</option><option value="port">A5 Portrait</option></select>
+      </label>
+      <label>Note / Terms<input id="note" value="Services once billed are non-refundable."></label>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button id="btnPrint" type="button">🖨 Print</button>
+      <button id="btnPreview" class="sec" type="button">👁 Preview</button>
+      <button id="btnSave" class="sec" type="button">Save</button>
+      <button id="btnNew" class="sec" type="button">New</button>
+    </div>
+
+    <h3>Saved Invoices</h3>
+    <div class="row">
+      <button class="sec" id="btnBackup" type="button">⬇ Backup (JSON)</button>
+      <button class="sec" id="btnCsv" type="button">⬇ Excel (CSV)</button>
+      <button class="sec" id="btnRestore" type="button">⬆ Restore</button>
+      <input type="file" id="fileRestore" accept=".json" style="display:none">
+    </div>
+    <div class="hist" id="hist"></div>
+  </div>
+
+  <div id="toast" style="position:fixed;right:16px;bottom:16px;background:#1e8449;color:#fff;padding:8px 14px;border-radius:4px;display:none;z-index:9;font-size:13px"></div>
+  <div class="stage"><div id="sheet" class="land"></div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const FIELDS = ['coName','coAddr','coGstin','coPhone','coState','coEmail','coBank','invNo','invDate','from','to','copy','mode','cName','cId','cAddr','cPhone','cGstin','cState','gst','disc','prev','orient','note','taxMode','sealStyle','plansShow','adLine','plansText'];
+const COMPANY = ['coName','coAddr','coGstin','coPhone','coState','coEmail','coBank','sealStyle','plansShow','adLine','plansText'];
+
+function parsePlans(){
+  return $('plansText').value.split('\n').map(l => l.split('|').map(s => s.trim())).filter(a => a.length >= 3 && a[0] && a[1]);
+}
+function plansHtml(){
+  if($('plansShow').value !== 'yes') return '';
+  const pl = parsePlans(), ad = $('adLine').value.trim();
+  if(!pl.length && !ad) return '';
+  return `<div class="plans">${ad ? `<div class="ad">${esc(ad)}</div>` : ''}<div class="pl">${pl.map(p =>
+    `<div class="pc"><b>${esc(p[1])}</b><span>${esc(p[0])}</span><i>₹${esc(p[2])}${p[3] ? ' / ' + esc(p[3]) : ''}</i></div>`).join('')}</div></div>`;
+}
+function renderPlanPick(){
+  const pl = parsePlans();
+  $('planPick').innerHTML = '<option value="">-- plan chuno --</option>' + pl.map((p,i) => `<option value="${i}">${esc(p[0])} - ${esc(p[1])} - ₹${esc(p[2])}</option>`).join('');
+}
+$('planPick').addEventListener('change', e => {
+  const p = parsePlans()[e.target.value]; if(!p) return;
+  items[0] = {...items[0], d: `Broadband Internet - ${p[0]} (${p[1]} Unlimited)`, r: p[2]};
+  renderItems(); render();
+});
+$('plansText').addEventListener('input', renderPlanPick);
+
+function invoiceDoc(auto){
+  const css = document.querySelector('style').textContent;
+  const land = $('orient').value === 'land';
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc($('invNo').value)}</title><style>${css}
+@page{size:${land ? 'A5 landscape' : 'A5 portrait'};margin:0}
+html,body{margin:0;background:#fff}
+#sheet{box-shadow:none;margin:0;overflow:hidden;height:${land ? '147mm' : '209mm'}!important}
+.bar{padding:8px;background:#eee;font-family:Arial;font-size:14px}
+@media screen{body{background:#ddd}#sheet{margin:8px auto;box-shadow:0 1px 6px #0004}}
+@media print{.bar{display:none}}
+</style></head><body>${auto ? '' : '<div class="bar"><button onclick="window.print()">🖨 Print</button> &nbsp; Paper size: A5, Margins: None, Scale: 100%</div>'}${$('sheet').outerHTML}</body></html>`;
+}
+function printNow(){
+  if(!saveInvoice()) return;
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const d = f.contentDocument; d.open(); d.write(invoiceDoc(true)); d.close();
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 3000); }, 400);
+}
+function previewNow(){
+  const url = URL.createObjectURL(new Blob([invoiceDoc(false)], {type:'text/html'}));
+  if(!window.open(url, '_blank')) alert('Popup block hai. Browser me popup allow karo.');
+}
+let items = [{d:'Broadband Internet Service (100 Mbps Unlimited)', q:1, r:500, s:'998422', u:'Month'}];
+let sealImg = localStorage.getItem('bg_seal') || '';
+const UNITS = ['Month','Year','Day','One Time','Nos',''];
+function qtyText(r){
+  const q = num(r.q), u = r.u || '';
+  if(!u) return esc(r.q);
+  const plural = q > 1 && ['Month','Year','Day'].includes(u) ? u + 's' : u;
+  return esc(r.q) + ' ' + esc(plural);
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const num = v => parseFloat(v) || 0;
+const money = n => (Math.round((n + Number.EPSILON) * 100) / 100).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const dmy = s => s ? s.split('-').reverse().join('-') : '';
+
+// Seal photo: white background hata do, stamp ka asli rang rakho
+$('sealFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const w = Math.min(500, im.width), h = Math.round(im.height * w / im.width);
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const x = cv.getContext('2d'); x.drawImage(im, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h), p = d.data;
+      for(let i = 0; i < p.length; i += 4){
+        const m = Math.min(p[i], p[i+1], p[i+2]);
+        const a = Math.max(0, Math.min(255, (235 - m) * 2.4));
+        if(a > 0){
+          const k = Math.min(3, 255 / Math.max(1, 255 - m));
+          p[i]   = Math.max(0, 255 - (255 - p[i])   * k);
+          p[i+1] = Math.max(0, 255 - (255 - p[i+1]) * k);
+          p[i+2] = Math.max(0, 255 - (255 - p[i+2]) * k);
+        }
+        p[i+3] = a;
+      }
+      x.putImageData(d, 0, 0);
+      sealImg = cv.toDataURL('image/png');
+      try { localStorage.setItem('bg_seal', sealImg); } catch { alert('Photo bahut badi hai'); }
+      $('sealStyle').value = 'img'; saveCompany(); render();
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+function autoSeal(){
+  const n = ($('coName').value || '').toUpperCase().slice(0, 34);
+  const fs = n.length > 26 ? 9 : n.length > 20 ? 10.5 : 12;
+  return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs><path id="tp" d="M16,60 A44,44 0 0 1 104,60"/></defs>
+    <g fill="none" stroke="#1d3fa0" stroke-width="2.2"><circle cx="60" cy="60" r="57"/><circle cx="60" cy="60" r="35" stroke-width="1.3"/></g>
+    <g fill="#1d3fa0" font-family="Arial" font-weight="bold" text-anchor="middle">
+      <text font-size="${fs}"><textPath href="#tp" startOffset="50%">${esc(n)}</textPath></text>
+      <text x="60" y="56" font-size="7.5">AUTHORISED</text>
+      <text x="60" y="68" font-size="7.5">SIGNATORY</text>
+    </g></svg>`;
+}
+
+// Indian number to words
+function words(n){
+  const a=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  const b=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  const two = x => x<20 ? a[x] : b[Math.floor(x/10)] + (x%10 ? ' '+a[x%10] : '');
+  const three = x => (x>=100 ? a[Math.floor(x/100)]+' Hundred'+(x%100?' ':'') : '') + (x%100 ? two(x%100) : '');
+  function whole(x){
+    if(x===0) return 'Zero';
+    let out=[];
+    const cr=Math.floor(x/1e7); x%=1e7;
+    const lk=Math.floor(x/1e5); x%=1e5;
+    const th=Math.floor(x/1e3); x%=1e3;
+    if(cr) out.push(three(cr)+' Crore');
+    if(lk) out.push(two(lk)+' Lakh');
+    if(th) out.push(two(th)+' Thousand');
+    if(x) out.push(three(x));
+    return out.join(' ');
+  }
+  const rs = Math.floor(n), ps = Math.round((n-rs)*100);
+  return 'INR ' + whole(rs) + (ps ? ' and ' + two(ps) + ' Paise' : '') + ' Only';
+}
+
+function calc(){
+  const rate = $('taxMode').value === 'yes' ? num($('gst').value) : 0;
+  let sub = 0;
+  const rows = items.map(i => { const amt = num(i.q)*num(i.r); sub += amt; return {...i, amt}; });
+  const disc = Math.min(num($('disc').value), sub);
+  const taxable = sub - disc;
+  const intra = $('coState').value.trim().toLowerCase() === $('cState').value.trim().toLowerCase();
+  const gstAmt = taxable * rate / 100;
+  const cg = intra ? gstAmt/2 : 0, sg = intra ? gstAmt/2 : 0, ig = intra ? 0 : gstAmt;
+  const raw = taxable + gstAmt;
+  const total = Math.round(raw);
+  const roundOff = total - raw;
+  const prev = num($('prev').value);
+  return {rows, sub, disc, taxable, intra, rate, cg, sg, ig, gstAmt, roundOff, total, prev, due: total + prev};
+}
+
+function sealHtml(){
+  const st = $('sealStyle').value;
+  if(st === 'none') return '';
+  const css = 'position:absolute;right:4mm;top:-3mm;width:18mm;height:18mm;mix-blend-mode:multiply;transform:rotate(-9deg)';
+  if(st === 'img' && sealImg) return `<img src="${sealImg}" style="${css};object-fit:contain;opacity:.92">`;
+  return `<div style="${css};opacity:.85">${autoSeal()}</div>`;
+}
+
+function render(){
+  const c = calc();
+  const sheet = $('sheet');
+  sheet.className = $('orient').value;
+  const v = id => esc($(id).value);
+  const period = ($('from').value || $('to').value) ? `Period: ${dmy($('from').value)} to ${dmy($('to').value)}` : '';
+  const half = c.rate/2;
+  const tx = c.rate > 0;
+  const sacTd = x => tx ? `<td>${x}</td>` : '';
+  const sacTh = tx ? '<th style="width:14%">SAC</th>' : '';
+
+  let body = c.rows.map((r,i) => `<tr><td>${i+1}</td><td><b>${esc(r.d)}</b></td>${sacTd(esc(r.s))}<td class="r">${qtyText(r)}</td><td class="r">${money(num(r.r))}</td><td class="r">${money(r.amt)}</td></tr>`).join('');
+  const extra = (label, rate, amt) => `<tr><td></td><td class="lbl">${label}</td>${sacTd('')}<td></td><td class="r">${rate}</td><td class="r">${amt}</td></tr>`;
+  if(c.disc) body += extra('Less: Discount','',`(-) ${money(c.disc)}`);
+  if(tx){
+    if(c.intra){
+      body += extra(`CGST @ ${half}%`, half, money(c.cg));
+      body += extra(`SGST @ ${half}%`, half, money(c.sg));
+    } else body += extra(`IGST @ ${c.rate}%`, c.rate, money(c.ig));
+  }
+  if(Math.abs(c.roundOff) >= 0.005) body += extra('Round Off','',`${c.roundOff<0?'(-) ':''}${money(Math.abs(c.roundOff))}`);
+
+  const taxHead = c.intra ? '<th>CGST</th><th>SGST</th>' : '<th>IGST</th>';
+  const taxVals = c.intra ? `<td>${money(c.cg)}</td><td>${money(c.sg)}</td>` : `<td>${money(c.ig)}</td>`;
+  const sac = esc(c.rows[0]?.s || '');
+
+  sheet.innerHTML = `
+  <div class="inv"><div class="box">
+    <div class="top"><span>${tx && $('coGstin').value ? 'GSTIN: <b>'+v('coGstin')+'</b>' : ''}</span><span>(${v('copy')})</span></div>
+    <div class="title">${tx ? 'TAX INVOICE' : 'INVOICE / CASH RECEIPT'}</div>
+    <div class="co">
+      <div class="n">${v('coName')}</div>
+      <div class="s">${v('coAddr').replace(/\n/g,', ')}</div>
+      <div class="s">${$('coPhone').value ? 'Ph: '+v('coPhone') : ''} ${$('coEmail').value ? ' | '+v('coEmail') : ''} ${$('coState').value ? ' | State: '+v('coState') : ''}</div>
+    </div>
+    <div class="two">
+      <div>
+        <div>Buyer (Bill to)</div>
+        <div><b>${v('cName') || '&nbsp;'}</b></div>
+        <div>${v('cAddr').replace(/\n/g,'<br>')}</div>
+        <div>${$('cPhone').value ? 'Mobile: '+v('cPhone') : ''}</div>
+        <div>${tx && $('cGstin').value ? 'GSTIN: '+v('cGstin') : ''}</div>
+        ${tx ? `<div>Place of Supply: ${v('cState')}</div>` : ''}
+      </div>
+      <div>
+        <div>Invoice No. : <b>${v('invNo')}</b></div>
+        <div>Dated : <b>${dmy($('invDate').value)}</b></div>
+        <div>Customer ID : <b>${v('cId')}</b></div>
+        <div>${period}</div>
+        <div>Mode of Payment : ${v('mode')}</div>
+      </div>
+    </div>
+    <div class="tb">
+      <table>
+        <tr><th style="width:6%">Sl</th><th>Description of Services</th>${sacTh}<th class="r" style="width:13%">Qty</th><th class="r" style="width:13%">Rate</th><th class="r" style="width:17%">Amount (₹)</th></tr>
+        ${body}
+        <tr class="fill"><td></td><td></td>${sacTd('')}<td></td><td></td><td></td></tr>
+        ${c.prev ? `<tr><td></td><td class="lbl">Previous Dues</td>${sacTd('')}<td></td><td></td><td class="r">${money(c.prev)}</td></tr>` : ''}
+        <tr class="tot"><td></td><td class="r">${c.prev ? 'Total Payable' : 'Total'}</td>${sacTd('')}<td></td><td></td><td class="r">₹ ${money(c.due)}</td></tr>
+      </table>
+    </div>
+    <div class="words">Amount Chargeable (in words): <b>${words(c.due)}</b></div>
+    ${tx ? `<table class="tax">
+      <tr><th>SAC</th><th>Taxable Value</th>${taxHead}<th>Total Tax</th></tr>
+      <tr><td>${sac}</td><td>${money(c.taxable)}</td>${taxVals}<td>${money(c.gstAmt)}</td></tr>
+    </table>` : ''}
+    <div class="foot">
+      <div>
+        <div><b>Declaration:</b> ${v('note')}</div>
+        ${$('coBank').value ? `<div>${v('coBank')}</div>` : ''}
+      </div>
+      <div>
+        <div>for <b>${v('coName')}</b></div>
+        <div style="position:relative;height:13mm">${sealHtml()}</div>
+        <div>Authorised Signatory</div>
+      </div>
+    </div>
+    ${plansHtml()}
+    <div class="bot">This is a Computer Generated Invoice</div>
+  </div></div>`;
+
+  let st = $('pageStyle');
+  if(!st){ st = document.createElement('style'); st.id='pageStyle'; document.head.appendChild(st); }
+  st.textContent = `@page{size:${$('orient').value==='land' ? 'A5 landscape' : 'A5 portrait'};margin:0}`;
+}
+
+function renderItems(){
+  $('items').innerHTML = '<div class="it hd"><span>Description</span><span>SAC</span><span>Qty</span><span>Unit</span><span>Rate ₹</span><span></span></div>' +
+    items.map((i,k) => `<div class="it">
+      <input data-k="${k}" data-f="d" value="${esc(i.d)}">
+      <input data-k="${k}" data-f="s" value="${esc(i.s)}">
+      <input data-k="${k}" data-f="q" type="number" min="0" step="any" value="${esc(i.q)}">
+      <select data-k="${k}" data-f="u">${UNITS.map(u => `<option value="${u}"${(i.u ?? '') === u ? ' selected' : ''}>${u || '(blank)'}</option>`).join('')}</select>
+      <input data-k="${k}" data-f="r" type="number" min="0" step="any" value="${esc(i.r)}">
+      <button class="red" data-del="${k}" type="button" style="padding:2px 0">×</button></div>`).join('');
+}
+
+$('items').addEventListener('input', e => {
+  const t = e.target; if(t.dataset.k === undefined) return;
+  items[t.dataset.k][t.dataset.f] = t.value; render();
+});
+$('items').addEventListener('click', e => {
+  const k = e.target.dataset.del; if(k === undefined) return;
+  items.splice(k,1); if(!items.length) items.push({d:'',q:1,r:0,s:'998422', u:'Month'});
+  renderItems(); render();
+});
+$('addItem').onclick = () => { items.push({d:'Installation / Router Charges', q:1, r:0, s:'998422', u:'One Time'}); renderItems(); render(); };
+
+// ---- storage ----
+const KEY_INV='bg_invoices', KEY_CO='bg_company', KEY_CNT='bg_counter';
+const load = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+function nextNo(){
+  const y = new Date(); const fy = y.getMonth()>=3 ? y.getFullYear() : y.getFullYear()-1;
+  const tag = `${String(fy).slice(2)}-${String(fy+1).slice(2)}`;
+  const c = load(KEY_CNT, {}); const n = (c[tag]||0)+1;
+  return `INV/${tag}/${String(n).padStart(4,'0')}`;
+}
+function bumpCounter(no){
+  const m = /^INV\/(\d\d-\d\d)\/(\d+)$/.exec(no); if(!m) return;
+  const c = load(KEY_CNT, {}); c[m[1]] = Math.max(c[m[1]]||0, parseInt(m[2],10));
+  localStorage.setItem(KEY_CNT, JSON.stringify(c));
+}
+const snapshot = () => ({id:$('invNo').value, fields:Object.fromEntries(FIELDS.map(f=>[f,$(f).value])), items:JSON.parse(JSON.stringify(items))});
+
+function saveCompany(){ localStorage.setItem(KEY_CO, JSON.stringify(Object.fromEntries(COMPANY.map(f=>[f,$(f).value])))); }
+
+function saveInvoice(){
+  const s = snapshot(); if(!s.id){ alert('Invoice number daalo'); return false; }
+  const all = load(KEY_INV, []).filter(x => x.id !== s.id); all.unshift(s);
+  localStorage.setItem(KEY_INV, JSON.stringify(all)); bumpCounter(s.id); saveCompany(); renderHist();
+  toast('Bill saved: ' + s.id);
+  return true;
+}
+function toast(m){ const t=$('toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2500); }
+function download(name, text, type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('btnBackup').onclick = () => download('invoices-backup-'+new Date().toISOString().slice(0,10)+'.json', JSON.stringify({invoices:load(KEY_INV,[]),counter:load(KEY_CNT,{}),company:load(KEY_CO,null)},null,1), 'application/json');
+$('btnRestore').onclick = () => $('fileRestore').click();
+$('fileRestore').onchange = e => {
+  const f=e.target.files[0]; if(!f) return;
+  f.text().then(txt => {
+    const d=JSON.parse(txt); const cur=load(KEY_INV,[]); const ids=new Set(cur.map(x=>x.id));
+    localStorage.setItem(KEY_INV,JSON.stringify(cur.concat((d.invoices||[]).filter(x=>!ids.has(x.id)))));
+    if(d.counter){ const c=load(KEY_CNT,{}); Object.keys(d.counter).forEach(k=>c[k]=Math.max(c[k]||0,d.counter[k])); localStorage.setItem(KEY_CNT,JSON.stringify(c)); }
+    renderHist(); toast('Restore ho gaya');
+  }).catch(()=>alert('Galat file hai'));
+  e.target.value='';
+};
+$('btnCsv').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const rows=[['Invoice No','Date','Customer','Customer ID','Mobile','Payment Mode','Type','Total']];
+  const keep={}; FIELDS.forEach(f=>keep[f]=$(f).value); const keepItems=items;
+  load(KEY_INV,[]).forEach(s=>{
+    FIELDS.forEach(f=>$(f).value=s.fields[f]??''); items=s.items; const c=calc();
+    rows.push([s.id,dmy(s.fields.invDate),s.fields.cName,s.fields.cId,s.fields.cPhone,s.fields.mode,c.rate>0?'Taxable':'Non-Taxable',c.due.toFixed(2)]);
+  });
+  FIELDS.forEach(f=>$(f).value=keep[f]); items=keepItems; render();
+  download('invoices.csv','\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv');
+};
+function renderHist(){
+  const all = load(KEY_INV, []);
+  $('hist').innerHTML = all.length ? all.map((x,i) => `<div><span><b>${esc(x.id)}</b> ${esc(x.fields.cName)}</span><span><button class="sec" data-load="${i}" type="button">Open</button> <button class="red" data-rm="${i}" type="button">×</button></span></div>`).join('') : '<small>Abhi koi saved invoice nahi.</small>';
+}
+$('hist').addEventListener('click', e => {
+  const all = load(KEY_INV, []);
+  if(e.target.dataset.load !== undefined){
+    const s = all[e.target.dataset.load];
+    FIELDS.forEach(f => $(f).value = s.fields[f] ?? $(f).value); items = s.items; renderItems(); render();
+  } else if(e.target.dataset.rm !== undefined){
+    if(!confirm('Delete this saved invoice?')) return;
+    all.splice(e.target.dataset.rm,1); localStorage.setItem(KEY_INV, JSON.stringify(all)); renderHist();
+  }
+});
+
+function newInvoice(){
+  ['cName','cId','cAddr','cPhone','cGstin','from','to','prev','disc'].forEach(f => $(f).value = (f==='prev'||f==='disc') ? 0 : '');
+  $('cState').value = $('coState').value;
+  $('invNo').value = nextNo();
+  $('invDate').valueAsDate = new Date();
+  items = [{d:'Broadband Internet Service (100 Mbps Unlimited)', q:1, r:500, s:'998422', u:'Month'}];
+  renderItems(); render();
+}
+
+$('btnSave').onclick = saveInvoice;
+$('btnNew').onclick = newInvoice;
+$('btnPrint').onclick = printNow;
+$('btnPreview').onclick = previewNow;
+FIELDS.forEach(f => $(f).addEventListener('input', () => { render(); if(COMPANY.includes(f)) saveCompany(); }));
+
+// ---- init ----
+const co = load(KEY_CO, null);
+if(co) COMPANY.forEach(f => { if(co[f] !== undefined) $(f).value = co[f]; });
+$('invNo').value = nextNo();
+$('invDate').valueAsDate = new Date();
+$('cState').value = $('coState').value;
+renderPlanPick(); renderItems(); renderHist(); render();
+</script>
+</body>
+</html>

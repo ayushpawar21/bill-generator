@@ -1,0 +1,3 @@
+# Invoice backups contain customer data. Never commit them.
+invoices-backup-*.json
+*.csv
