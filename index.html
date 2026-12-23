@@ -29,11 +29,11 @@
   #sheet.port{width:148mm;height:210mm}
   .inv{width:100%;height:100%;padding:5mm;font-size:8.5pt;line-height:1.25;color:#000;font-family:Arial,Helvetica,sans-serif}
   .box{border:1px solid #000;height:100%;display:flex;flex-direction:column}
-  .top{display:flex;justify-content:space-between;font-size:7.5pt;padding:1mm 2mm;border-bottom:1px solid #000}
-  .title{text-align:center;font-weight:bold;font-size:11pt;padding:.5mm 0;border-bottom:1px solid #000;letter-spacing:1px}
+  .top{display:flex;justify-content:space-between;font-size:.88em;padding:1mm 2mm;border-bottom:1px solid #000}
+  .title{text-align:center;font-weight:bold;font-size:1.3em;padding:.5mm 0;border-bottom:1px solid #000;letter-spacing:1px}
   .co{text-align:center;padding:1mm 2mm;border-bottom:1px solid #000}
-  .co .n{font-size:13pt;font-weight:bold}
-  .co .s{font-size:7.5pt}
+  .co .n{font-size:1.53em;font-weight:bold}
+  .co .s{font-size:.88em}
   .two{display:flex;border-bottom:1px solid #000}
   .two>div{flex:1;padding:1mm 2mm}
   .two>div+div{border-left:1px solid #000}
@@ -42,25 +42,25 @@
   .tb table{height:100%}
   .tb th,.tb td{padding:.6mm 1.5mm;border-left:1px solid #000;text-align:left;vertical-align:top}
   .tb th:first-child,.tb td:first-child{border-left:0}
-  .tb th{border-bottom:1px solid #000;font-size:8pt}
+  .tb th{border-bottom:1px solid #000;font-size:.94em}
   .tb td.r,.tb th.r{text-align:right}
   .tb tr.fill td{height:100%}
   .tb tr.tot td{border-top:1px solid #000;font-weight:bold;vertical-align:middle}
   .tb td.lbl{text-align:right;font-style:italic}
   .words{padding:1mm 2mm;border-bottom:1px solid #000}
   .foot{display:flex}
-  .foot>div{flex:1;padding:1mm 2mm;font-size:7.5pt}
+  .foot>div{flex:1;padding:1mm 2mm;font-size:.88em}
   .foot>div+div{border-left:1px solid #000;text-align:right;display:flex;flex-direction:column;justify-content:space-between}
-  .tax{font-size:7.5pt;border-bottom:1px solid #000}
+  .tax{font-size:.88em;border-bottom:1px solid #000}
   .tax th,.tax td{border:1px solid #000;border-top:0;border-right:0;padding:.3mm 1.5mm;text-align:right}
   .tax th:first-child,.tax td:first-child{border-left:0;text-align:left}
   .tax th{font-weight:bold}
-  .bot{text-align:center;font-size:7pt;padding:.5mm}
+  .bot{text-align:center;font-size:.82em;padding:.5mm}
   .plans{border-top:1px solid #000;padding:.8mm 2mm;background:#f3f6fb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .plans .ad{text-align:center;font-size:7pt;font-weight:bold;color:#0b4f8a;margin-bottom:.6mm}
+  .plans .ad{text-align:center;font-size:.82em;font-weight:bold;color:#0b4f8a;margin-bottom:.6mm}
   .plans .pl{display:flex;gap:1.5mm;justify-content:center;flex-wrap:wrap}
-  .pc{border:1px solid #0b4f8a;border-radius:1mm;padding:.3mm 2mm;text-align:center;font-size:6.5pt;line-height:1.15;min-width:24mm;background:#fff}
-  .pc b{display:block;font-size:8.5pt;color:#0b4f8a}
+  .pc{border:1px solid #0b4f8a;border-radius:1mm;padding:.3mm 2mm;text-align:center;font-size:.76em;line-height:1.15;min-width:24mm;background:#fff}
+  .pc b{display:block;font-size:1.3em;color:#0b4f8a}
   .pc span{display:block}
   .pc i{display:block;font-style:normal;font-weight:bold}
 
@@ -76,7 +76,11 @@
 <body>
 <div class="app">
   <div class="panel">
-    <h2>Broadband Invoice Generator</h2>
+    <h2>Broadband Bill Generator</h2>
+    <div style="font-size:12px;background:#eef5ff;border:1px solid #cfe0f5;border-radius:4px;padding:6px 8px;margin-bottom:6px">
+      Pehli baar? Neeche <b>🎯 Demo Data</b> dabao aur sample bill dekho.<br>
+      1) Company bharo &nbsp; 2) Customer bharo &nbsp; 3) Plan chuno &nbsp; 4) 🖨 Print
+    </div>
 
     <h3>Aapki Company (ISP)</h3>
     <div class="row"><label>Company Name<input id="coName" value="Your Broadband Services"></label></div>
@@ -173,6 +177,7 @@ Ultra | 300 Mbps | 999 | Month</textarea>
       <button id="btnPreview" class="sec" type="button">👁 Preview</button>
       <button id="btnSave" class="sec" type="button">Save</button>
       <button id="btnNew" class="sec" type="button">New</button>
+      <button id="btnDemo" class="sec" type="button">🎯 Demo Data</button>
     </div>
 
     <h3>Saved Invoices</h3>
@@ -287,10 +292,12 @@ $('sealFile').addEventListener('change', e => {
 });
 
 function autoSeal(){
-  const n = ($('coName').value || '').toUpperCase().slice(0, 34);
-  const fs = n.length > 26 ? 9 : n.length > 20 ? 10.5 : 12;
+  const n = ($('coName').value || '').toUpperCase().slice(0, 40);
+  // 3/4 circle arc (~217 units long); Arial bold caps ~0.72em per char
+  const fs = Math.max(6, Math.min(12, 290 / Math.max(1, n.length)));
   return `<svg viewBox="0 0 120 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-    <defs><path id="tp" d="M16,60 A44,44 0 0 1 104,60"/></defs>
+    <defs><path id="tp" d="M27.5,92.5 A46,46 0 1 1 92.5,92.5"/></defs>
+    <text x="60" y="104" font-size="10" fill="#1d3fa0" text-anchor="middle">★</text>
     <g fill="none" stroke="#1d3fa0" stroke-width="2.2"><circle cx="60" cy="60" r="57"/><circle cx="60" cy="60" r="35" stroke-width="1.3"/></g>
     <g fill="#1d3fa0" font-family="Arial" font-weight="bold" text-anchor="middle">
       <text font-size="${fs}"><textPath href="#tp" startOffset="50%">${esc(n)}</textPath></text>
@@ -426,6 +433,12 @@ function render(){
     <div class="bot">This is a Computer Generated Invoice</div>
   </div></div>`;
 
+  // Content zyada ho to font chhota karo taaki bill ek hi A5 page me fit ho
+  const inv = sheet.querySelector('.inv'), box = sheet.querySelector('.box');
+  for(let fs = 8.5; box.scrollHeight > box.clientHeight + 1 && fs > 6; ){
+    fs -= 0.25; inv.style.fontSize = fs + 'pt';
+  }
+
   let st = $('pageStyle');
   if(!st){ st = document.createElement('style'); st.id='pageStyle'; document.head.appendChild(st); }
   st.textContent = `@page{size:${$('orient').value==='land' ? 'A5 landscape' : 'A5 portrait'};margin:0}`;
@@ -535,13 +548,43 @@ $('btnPrint').onclick = printNow;
 $('btnPreview').onclick = previewNow;
 FIELDS.forEach(f => $(f).addEventListener('input', () => { render(); if(COMPANY.includes(f)) saveCompany(); }));
 
+// ---- demo data ----
+const DEMO_COMPANY = {
+  coName:'SpeedNet Fiber Broadband', coAddr:'Shop No. 12, Station Road, Andheri East, Mumbai - 400069',
+  coPhone:'98200 12345', coEmail:'billing@speednet.example', coState:'Maharashtra', coBank:'UPI: speednet@upi'
+};
+const DEMO_CUSTOMER = {
+  cName:'Rahul Sharma', cId:'SNF-10234', cAddr:'Flat 304, Sai Krupa CHS,\nMarol, Andheri East, Mumbai - 400059',
+  cPhone:'98765 43210', cState:'Maharashtra', mode:'Cash'
+};
+function loadDemo(){
+  // Company sirf tab bharo jab user ne apni company save nahi ki ho
+  if(!localStorage.getItem(KEY_CO)) Object.entries(DEMO_COMPANY).forEach(([k,v]) => $(k).value = v);
+  Object.entries(DEMO_CUSTOMER).forEach(([k,v]) => $(k).value = v);
+  const d = new Date(), y = d.getFullYear(), m = d.getMonth();
+  const iso = x => `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  $('from').value = iso(new Date(y, m, 1));
+  $('to').value = iso(new Date(y, m + 1, 0));
+  items = [
+    {d:'Broadband Internet - Standard (100 Mbps Unlimited)', q:1, r:500, s:'998422', u:'Month'},
+    {d:'Router Installation Charges', q:1, r:300, s:'998422', u:'One Time'}
+  ];
+  renderItems(); render();
+}
+$('btnDemo').onclick = loadDemo;
+
 // ---- init ----
 const co = load(KEY_CO, null);
 if(co) COMPANY.forEach(f => { if(co[f] !== undefined) $(f).value = co[f]; });
 $('invNo').value = nextNo();
 $('invDate').valueAsDate = new Date();
 $('cState').value = $('coState').value;
-renderPlanPick(); renderItems(); renderHist(); render();
+renderPlanPick(); renderItems(); renderHist();
+// URL se demo / fields: index.html?demo=1&taxMode=yes&orient=port
+const qs = new URLSearchParams(location.search);
+if(qs.has('demo')) loadDemo();
+qs.forEach((v,k) => { if(FIELDS.includes(k)) $(k).value = v; });
+render();
 </script>
 </body>
 </html>

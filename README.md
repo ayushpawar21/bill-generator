@@ -1,8 +1,39 @@
-# Broadband Invoice Generator
+# Broadband Bill Generator
 
 A free, offline invoice and cash receipt generator for Indian internet and broadband providers (ISPs, cable/fiber operators, local LCOs). It prints a Tally-style bill on half an A4 page (A5).
 
 Everything runs in one HTML file in your browser. You don't need a server, an internet connection, a login or an install.
+
+**[▶ Try the live demo](https://YOUR-USERNAME.github.io/broadband-bill-generator/?demo=1)** · [Open empty](https://YOUR-USERNAME.github.io/broadband-bill-generator/) · [Download](https://github.com/YOUR-USERNAME/broadband-bill-generator/archive/refs/heads/main.zip)
+
+![How it works](docs/demo.gif)
+
+## Screenshots
+
+**Cash receipt (non-taxable)**, the default:
+
+![Cash receipt](docs/bill-cash-receipt.png)
+
+**GST tax invoice**, with CGST + SGST and a tax summary:
+
+![GST tax invoice](docs/bill-gst-invoice.png)
+
+**The app**: fill in the form on the left, and the bill on the right updates as you type:
+
+![App screen](docs/screenshot-app.png)
+
+## Quick start (2 minutes)
+
+1. Open the [live demo](https://YOUR-USERNAME.github.io/broadband-bill-generator/?demo=1), or download the ZIP and double-click `index.html`.
+2. Click **🎯 Demo Data** to see a filled sample bill.
+3. Replace the sample with your own details:
+   - **Aapki Company (ISP)**: your business name, address, phone and UPI. You only do this once, because it's remembered.
+   - **Plans / Advertisement**: your plans, one per line.
+   - **Customer**: name, customer ID, address and mobile.
+   - **Items**: pick a plan from **Plan chuno**, or type your own item.
+4. Click **🖨 Print**. The bill is saved automatically and printed on A5.
+
+The labels in the app are in Hinglish (Hindi in English letters), for example *Aapki Company* (your company) and *Plan chuno* (choose a plan).
 
 ## Features
 
@@ -22,13 +53,17 @@ Everything runs in one HTML file in your browser. You don't need a server, an in
 - Payment modes: Cash, UPI, Card, Cheque, Bank Transfer, Unpaid / Credit.
 - Discount, previous dues and round-off.
 
+- If a bill has too much content, the font shrinks automatically so it still fits on one A5 page.
+
 ## How to use
 
-1. Download or clone this repository.
-2. Open `index.html` in Chrome or Edge (double-click it).
-3. Fill in your company details once. They are remembered for next time.
-4. Fill in the customer details, choose a plan and check the preview on the right.
-5. Click **Save**, **👁 Preview** or **🖨 Print**. Print also saves the bill.
+| Button | What it does |
+|---|---|
+| 🖨 Print | Saves the bill and opens the print dialog |
+| 👁 Preview | Opens the bill alone in a new tab |
+| Save | Saves the bill to the **Saved Invoices** list |
+| New | Clears the customer and starts the next invoice number |
+| 🎯 Demo Data | Fills a sample customer so you can see how a bill looks |
 
 ### Print settings
 
@@ -65,6 +100,28 @@ Fast | 200 Mbps | 700 | Month
 1. Stamp your seal on plain white paper.
 2. Take a clear, straight photo in good light without shadows.
 3. Upload it in **Asli seal ki photo**.
+
+### Pre-filled links
+
+You can fill any field from the URL. This is handy for a bookmark or a shared link:
+
+```
+index.html?demo=1                      sample bill
+index.html?demo=1&taxMode=yes          sample GST tax invoice
+index.html?orient=port                 A5 portrait
+index.html?cName=Rahul%20Sharma&cPhone=9876543210
+```
+
+Values from the URL are only shown. They are saved when you click **Save** or **Print**.
+
+## Host your own live demo (GitHub Pages)
+
+1. Push this repository to GitHub.
+2. Go to **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to *Deploy from a branch*, choose the `main` branch and the `/ (root)` folder, then click **Save**.
+4. After a minute your site is live at `https://YOUR-USERNAME.github.io/broadband-bill-generator/`.
+
+Each visitor's bills stay in their own browser. Nobody can see anyone else's data.
 
 ## Where is my data stored?
 
